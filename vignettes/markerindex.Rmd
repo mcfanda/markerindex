@@ -1,0 +1,133 @@
+---
+title: "Selecting marker variables with the Marker Index"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Selecting marker variables with the Marker Index}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+# Only build the psych-based examples if psych is installed.
+has_psych <- requireNamespace("psych", quietly = TRUE)
+knitr::opts_chunk$set(eval = has_psych)
+```
+
+The **Marker Index** (Gallucci & Perugini, 2007) is a method for selecting
+*marker variables* in factor analysis: variables that load strongly and
+cleanly on a single factor and can therefore be used to identify and interpret
+it. For a variable $i$ and a factor $k$, the index is the complement of the
+(generalized) Euclidean distance between the variable's loading vector
+$\mathbf{a}_i$ and the vertex of the factor $\mathbf{f}_k = (0,\dots,1,\dots,0)$:
+
+$$
+\mathrm{MI}_{ik} = 1 - \sqrt{(\mathbf{f}_k - \mathbf{a}_i)' \, \boldsymbol{\Phi} \, (\mathbf{f}_k - \mathbf{a}_i)}
+$$
+
+where $\boldsymbol{\Phi}$ is the factor correlation matrix. For an **orthogonal**
+rotation $\boldsymbol{\Phi}$ is the identity matrix and the formula reduces to a
+simple Euclidean distance; for an **oblique** rotation $\boldsymbol{\Phi}$ is the
+estimated correlation among factors. The same function, `marker_index()`,
+handles both cases — it reads `Phi` from the fitted object automatically.
+
+The index ranges from $1 - \sqrt{2} \approx -0.414$ to $1$. The authors suggest
+**0.40** as an indicative minimum for treating a variable as a good marker.
+
+```{r setup}
+library(markerindex)
+library(psych)
+```
+
+## The data
+
+We use the `bfi` data set shipped with **psych**: 25 personality
+self-report items (a `data.frame`) intended to measure the Big Five personality
+dimensions (Agreeableness, Conscientiousness, Extraversion, Neuroticism, and
+Openness), each by 5 items.
+
+```{r data}
+bfi_items <- bfi[, 1:25]
+dim(bfi_items)
+head(bfi_items, 3)
+```
+
+## Orthogonal rotation (varimax)
+
+We first extract 5 factors with a **varimax** (orthogonal) rotation. Because the
+factors are uncorrelated, `marker_index()` uses $\boldsymbol{\Phi} = \mathbf{I}$.
+
+```{r ortho-fit}
+fa_ortho <- fa(bfi_items, nfactors = 5, rotate = "varimax",
+               fm = "ml", n.obs = nrow(bfi_items))
+```
+
+Passing the fitted object straight to `marker_index()` returns a
+variables × factors matrix of Marker Indices:
+
+```{r ortho-mi}
+MI_ortho <- marker_index(fa_ortho)
+round(MI_ortho, 2)
+```
+
+`summary_marker_index()` reduces this to one row per variable: the factor on
+which it is the best marker, the corresponding Marker Index, and a flag for
+whether it clears the threshold (default `0.40`).
+
+```{r ortho-summary}
+summary_marker_index(MI_ortho)
+```
+
+Variables flagged `marker = TRUE` are clean indicators of their factor; those
+with `FALSE` are cross-loading or weak items that would make poor markers.
+
+## Oblique rotation (oblimin)
+
+Personality dimensions are rarely uncorrelated, so an **oblique** rotation is
+usually more appropriate. With `rotate = "oblimin"` the fitted object carries a
+factor correlation matrix in `fa_obli$Phi`, which `marker_index()` picks up
+automatically — no extra argument is needed.
+
+```{r obli-fit}
+fa_obli <- fa(bfi_items, nfactors = 5, rotate = "oblimin",
+              fm = "ml", n.obs = nrow(bfi_items))
+
+# The factor correlation matrix that will be used as Phi:
+round(fa_obli$Phi, 2)
+```
+
+```{r obli-mi}
+MI_obli <- marker_index(fa_obli)
+round(MI_obli, 2)
+```
+
+```{r obli-summary}
+summary_marker_index(MI_obli)
+```
+
+By default the **pattern** matrix (`fa_obli$loadings`) is used, as recommended
+by the authors. To base the computation on the **structure** matrix instead,
+set `use = "structure"`:
+
+```{r obli-structure}
+MI_obli_str <- marker_index(fa_obli, use = "structure")
+round(head(MI_obli_str), 2)
+```
+
+## Choosing a stricter threshold
+
+The `threshold` argument of `summary_marker_index()` controls how demanding the
+`marker` flag is. Raising it retains only the strongest markers:
+
+```{r threshold}
+summary_marker_index(MI_obli, threshold = 0.50)
+```
+
+## Reference
+
+Gallucci, M., & Perugini, M. (2007). The Marker Index: A new method of
+selection of marker variables in factor analysis. *TPM — Testing,
+Psychometrics, Methodology in Applied Psychology*, 14(1), 3–25.
