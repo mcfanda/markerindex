@@ -15,7 +15,7 @@ Description: Computes the Marker Index, a method for selecting marker
     quartimax) and oblique rotations (e.g. oblimin, promax) by using the
     factor correlation matrix. Input can be an object returned by
     'psych::fa()' / 'psych::principal()' or a plain matrix of loadings.
-License: GPL-3
+License: GPL (>= 3)
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Suggests:
