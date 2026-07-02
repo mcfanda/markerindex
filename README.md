@@ -57,8 +57,12 @@ marker_index(L)
 #> V1  0.680  ...
 #> ...
 
-# Assign each variable to its best-marked factor and flag good markers
-summary_marker_index(marker_index(L), threshold = 0.40)
+# Assign each variable to its best-marked factor and flag good markers.
+# marker_index() returns a "markerindex" object, so summary() dispatches to it.
+summary(marker_index(L), threshold = 0.40)
+
+# Or keep a fixed number of the best markers per factor
+summary(marker_index(L), best = 2)
 ```
 
 ### From a `psych` factor analysis
@@ -73,15 +77,15 @@ marker_index(fa_ortho)
 # Oblique rotation (fa_obli$Phi is picked up automatically)
 fa_obli <- fa(bfi[, 1:25], nfactors = 5, rotate = "oblimin", fm = "ml")
 marker_index(fa_obli)
-summary_marker_index(marker_index(fa_obli))
+summary(marker_index(fa_obli))
 ```
 
 ## Functions
 
 | Function | Purpose |
 |---|---|
-| `marker_index()` | Marker Index of each variable on each factor (variables × factors matrix). |
-| `summary_marker_index()` | For each variable, the best-marked factor, its Marker Index, and a threshold flag. |
+| `marker_index()` | Marker Index of each variable on each factor (returns a `"markerindex"` variables × factors matrix). |
+| `summary()` (`summary.markerindex()`) | For each variable, the best-marked factor, its Marker Index, and a marker flag (by `threshold` or `best` per factor). |
 
 ## Reference
 

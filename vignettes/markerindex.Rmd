@@ -73,12 +73,13 @@ MI_ortho <- marker_index(fa_ortho)
 round(MI_ortho, 2)
 ```
 
-`summary_marker_index()` reduces this to one row per variable: the factor on
-which it is the best marker, the corresponding Marker Index, and a flag for
-whether it clears the threshold (default `0.40`).
+`marker_index()` returns an object of class `"markerindex"`, so calling the
+generic `summary()` on it reduces the matrix to one row per variable: the
+factor on which it is the best marker, the corresponding Marker Index, and a
+flag for whether it clears the threshold (default `0.40`).
 
 ```{r ortho-summary}
-summary_marker_index(MI_ortho)
+summary(MI_ortho)
 ```
 
 Variables flagged `marker = TRUE` are clean indicators of their factor; those
@@ -105,7 +106,7 @@ round(MI_obli, 2)
 ```
 
 ```{r obli-summary}
-summary_marker_index(MI_obli)
+summary(MI_obli)
 ```
 
 By default the **pattern** matrix (`fa_obli$loadings`) is used, as recommended
@@ -119,12 +120,29 @@ round(head(MI_obli_str), 2)
 
 ## Choosing a stricter threshold
 
-The `threshold` argument of `summary_marker_index()` controls how demanding the
+The `threshold` argument of `summary()` controls how demanding the
 `marker` flag is. Raising it retains only the strongest markers:
 
 ```{r threshold}
-summary_marker_index(MI_obli, threshold = 0.50)
+summary(MI_obli, threshold = 0.50)
 ```
+
+## Selecting a fixed number of markers per factor
+
+Sometimes you don't want a threshold at all — you want the *n* best markers of
+each factor, for example to build a short scale with a balanced number of items
+per dimension. The `best` argument does exactly this: within each factor, the
+variables assigned to it are ranked by Marker Index and the top `best` are
+flagged as markers. When `best` is supplied it **replaces** the `threshold`
+rule.
+
+```{r best}
+# Keep the 3 best markers of each of the 5 factors
+summary(MI_obli, best = 3)
+```
+
+If a factor has fewer than `best` variables assigned to it, all of them are
+flagged — you never get more markers than the factor actually has.
 
 ## Reference
 

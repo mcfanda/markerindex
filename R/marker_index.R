@@ -63,14 +63,16 @@
 #' @param digits Number of decimal places for rounding the output.
 #'
 #' @return A matrix (variables x factors) with the Marker Index of each
-#'   variable on each factor.
+#'   variable on each factor, with class `c("markerindex", "matrix",
+#'   "array")`. Call [summary()][summary.markerindex] on the result to obtain,
+#'   for each variable, its best-marked factor and a marker flag.
 #'
 #' @references
 #' Gallucci, M., & Perugini, M. (2007). The Marker Index: A new method of
 #' selection of marker variables in factor analysis. *TPM - Testing,
 #' Psychometrics, Methodology in Applied Psychology*, 14(1), 3-25.
 #'
-#' @seealso [summary_marker_index()]
+#' @seealso [summary.markerindex()]
 #'
 #' @examples
 #' # Numerical check against Table 1 of the paper (orthogonal solution)
@@ -164,6 +166,7 @@ marker_index <- function(fa_object,
   # ---------------------------------------------------------------------
   MI <- matrix(NA_real_, nrow = nvar, ncol = nf,
                dimnames = list(varnames, facnames))
+  # (MI is given class "markerindex" just before it is returned)
 
   for (i in seq_len(nvar)) {
     a_i <- L[i, ]
@@ -182,22 +185,37 @@ marker_index <- function(fa_object,
     }
   }
 
-  round(MI, digits)
+  MI <- round(MI, digits)
+  class(MI) <- c("markerindex", "matrix", "array")
+  MI
 }
 
 
 #' Summarize the Marker Index
 #'
-#' For each variable, identifies the factor for which it is the best marker
-#' (largest Marker Index) and flags whether that value exceeds a threshold.
+#' `summary()` method for objects returned by [marker_index()] (class
+#' `"markerindex"`). For each variable, identifies the factor for which it is
+#' the best marker (largest Marker Index) and flags whether it qualifies as a
+#' marker. By default a variable is flagged when its Marker Index exceeds
+#' `threshold`; alternatively, `best` selects a fixed number of markers per
+#' factor.
 #'
-#' @param MI Matrix returned by [marker_index()].
+#' @param object A `"markerindex"` object returned by [marker_index()].
 #' @param threshold Minimum value to consider a variable a good marker
-#'   (default `0.40`, as suggested by the authors).
+#'   (default `0.40`, as suggested by the authors). Ignored when `best` is
+#'   supplied.
+#' @param best Optional integer. If supplied, the `marker` flag no longer uses
+#'   `threshold`: instead, within each factor the variables assigned to it
+#'   (i.e. for which it is the best factor) are ranked by Marker Index and the
+#'   top `best` are flagged as markers. If a factor has fewer than `best`
+#'   variables assigned to it, all of them are flagged.
+#' @param ... Unused, for compatibility with the [summary()] generic.
 #'
 #' @return A data.frame with columns: `variable`, `factor` (the factor with the
 #'   largest Marker Index), `MI` (that Marker Index value), and `marker`
-#'   (logical flag, `TRUE` if `MI >= threshold`).
+#'   (logical flag). `marker` is `TRUE` when `MI >= threshold`, or, if `best`
+#'   is supplied, when the variable is among the top `best` markers of its
+#'   factor.
 #'
 #' @seealso [marker_index()]
 #'
@@ -208,18 +226,53 @@ marker_index <- function(fa_object,
 #'   .06,  .10,  .70
 #' ), ncol = 3, byrow = TRUE,
 #'    dimnames = list(paste0("V", 1:3), paste0("F", 1:3)))
-#' summary_marker_index(marker_index(L))
+#' MI <- marker_index(L)
+#' summary(MI)
 #'
-#' @export
-summary_marker_index <- function(MI, threshold = 0.40) {
+#' # Keep only the single best marker of each factor
+#' summary(MI, best = 1)
+#'
+#' @exportS3Method summary markerindex
+summary.markerindex <- function(object, threshold = 0.40, best = NULL, ...) {
+  MI <- unclass(object)
+
   best_factor <- apply(MI, 1, function(x) colnames(MI)[which.max(x)])
   best_value  <- apply(MI, 1, max)
 
-  data.frame(
+  out <- data.frame(
     variable = rownames(MI),
     factor   = best_factor,
     MI       = round(best_value, 3),
     marker   = best_value >= threshold,
     row.names = NULL
   )
+
+  if (!is.null(best)) {
+    best <- as.integer(best)
+    if (length(best) != 1L || is.na(best) || best < 0L) {
+      stop("`best` must be a single non-negative integer.")
+    }
+    # Within each factor, flag the top `best` variables (by Marker Index)
+    # among those for which this factor is the best one. If fewer than
+    # `best` variables are assigned to a factor, all of them are flagged.
+    out$marker <- FALSE
+    for (f in unique(out$factor)) {
+      idx <- which(out$factor == f)
+      ord <- idx[order(out$MI[idx], decreasing = TRUE)]
+      k   <- min(best, length(idx))
+      if (k > 0L) out$marker[ord[seq_len(k)]] <- TRUE
+    }
+  }
+
+  out
+}
+
+#' @description `print()` method: displays the Marker Index matrix without the
+#'   internal class attributes.
+#' @param x A `"markerindex"` object returned by [marker_index()].
+#' @rdname summary.markerindex
+#' @exportS3Method print markerindex
+print.markerindex <- function(x, ...) {
+  print(unclass(x), ...)
+  invisible(x)
 }

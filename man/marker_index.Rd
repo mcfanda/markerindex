@@ -30,7 +30,8 @@ e.g. oblimin/promax); otherwise the identity matrix is used
 }
 \value{
 A matrix (variables x factors) with the Marker Index of each
-variable on each factor.
+variable on each factor, with class \code{c("markerindex", "matrix", "array")}. Call \link[=summary.markerindex]{summary()} on the result to obtain,
+for each variable, its best-marked factor and a marker flag.
 }
 \description{
 Computes the Marker Index of each variable on each factor of a factor
@@ -73,5 +74,5 @@ selection of marker variables in factor analysis. \emph{TPM - Testing,
 Psychometrics, Methodology in Applied Psychology}, 14(1), 3-25.
 }
 \seealso{
-\code{\link[=summary_marker_index]{summary_marker_index()}}
+\code{\link[=summary.markerindex]{summary.markerindex()}}
 }
