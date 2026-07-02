@@ -1,0 +1,25 @@
+Package: markerindex
+Type: Package
+Title: Marker Index for Factor Analysis (Gallucci & Perugini, 2007)
+Version: 0.1.0
+Authors@R: c(
+    person("Marcello", "Gallucci", email = "mcfanda@gmail.com",
+           role = c("aut", "cre")),
+    person("Marco", "Perugini", role = "aut"))
+Description: Computes the Marker Index, a method for selecting marker
+    variables in factor analysis proposed by Gallucci and Perugini (2007)
+    <https://www.tpmap.org/>. The Marker Index of a variable on a factor is
+    the complement of the (generalized) Euclidean distance between the
+    variable's loading vector and the vertex of the factor. A single,
+    general implementation handles both orthogonal rotations (e.g. varimax,
+    quartimax) and oblique rotations (e.g. oblimin, promax) by using the
+    factor correlation matrix. Input can be an object returned by
+    'psych::fa()' / 'psych::principal()' or a plain matrix of loadings.
+License: GPL-3
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+Suggests:
+    psych,
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3
+Config/roxygen2/version: 8.0.0

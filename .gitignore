@@ -1,0 +1,17 @@
+# R build artifacts
+*.tar.gz
+*.Rcheck/
+..Rcheck/
+
+# RStudio
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+
+# History / caches
+.Rapp.history
+
+# OS
+.DS_Store
+Thumbs.db
